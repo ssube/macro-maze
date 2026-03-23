@@ -95,11 +95,11 @@ pub fn create() -> ThemeData {
         ceiling_texture: ceiling_tex,
         wall_normal,
         flat_normal,
-        light_color: vec3(0.3, 0.8, 0.2),  // Eerie green
-        light_radius: 10.0,
-        ambient_boost: vec3(0.02, 0.0, 0.04),
-        fog_color_override: Some(vec3(0.03, 0.02, 0.05)),
-        fog_density_mult: 1.4,
+        light_color: vec3(0.4, 0.9, 0.3),  // Eerie green, brighter
+        light_radius: 13.0,
+        ambient_boost: vec3(0.06, 0.03, 0.08),
+        fog_color_override: Some(vec3(0.04, 0.03, 0.06)),
+        fog_density_mult: 1.0,
         bloom_intensity: 0.7,
         bloom_threshold: 0.3,
         chromatic_amount: 0.4,
