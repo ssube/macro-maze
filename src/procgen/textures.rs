@@ -73,8 +73,8 @@ pub fn generate_brick_normal_map() -> Image {
             let is_mortar = local_x < mortar || local_y < mortar;
 
             if is_mortar {
-                // Recessed mortar: normal points slightly inward (encode as blue-dominant)
-                image.set_pixel(px, py, Color::from_rgba(128, 128, 200, 255));
+                // Recessed mortar: normal points slightly inward, height = low
+                image.set_pixel(px, py, Color::from_rgba(128, 128, 200, 30));
             } else {
                 // Bevel near edges
                 let dx = if local_x < mortar + bevel {
@@ -93,8 +93,27 @@ pub fn generate_brick_normal_map() -> Image {
                     0.0
                 };
 
+                // Height: 1.0 on brick face, 0.0 at mortar edge, smooth bevel
+                let bevel_x = if local_x < mortar + bevel {
+                    (local_x - mortar) as f32 / bevel as f32
+                } else if local_x >= brick_w - bevel {
+                    (brick_w - local_x) as f32 / bevel as f32
+                } else {
+                    1.0
+                };
+                let bevel_y = if local_y < mortar + bevel {
+                    (local_y - mortar) as f32 / bevel as f32
+                } else if local_y >= brick_h - bevel {
+                    (brick_h - local_y) as f32 / bevel as f32
+                } else {
+                    1.0
+                };
+                let height = (bevel_x.min(bevel_y)).clamp(0.0, 1.0);
+
                 // Add surface noise
                 let noise = value_noise(px as f32 * 0.3, py as f32 * 0.3) * 0.1 - 0.05;
+                let height_noise = value_noise(px as f32 * 0.5 + 50.0, py as f32 * 0.5 + 50.0) * 0.1;
+                let final_height = (height + height_noise).clamp(0.0, 1.0);
 
                 let nx = (dx * 0.5 + noise).clamp(-1.0, 1.0);
                 let ny = (dy * 0.5 + noise).clamp(-1.0, 1.0);
@@ -103,8 +122,9 @@ pub fn generate_brick_normal_map() -> Image {
                 let r = ((nx * 0.5 + 0.5) * 255.0) as u8;
                 let g = ((ny * 0.5 + 0.5) * 255.0) as u8;
                 let b = ((nz * 0.5 + 0.5) * 255.0) as u8;
+                let a = (final_height * 255.0) as u8;
 
-                image.set_pixel(px, py, Color::from_rgba(r, g, b, 255));
+                image.set_pixel(px, py, Color::from_rgba(r, g, b, a));
             }
         }
     }

@@ -52,8 +52,40 @@ uniform vec3 ambient_color;
 uniform vec3 fog_color;
 uniform float fog_density;
 uniform vec3 camera_pos;
+uniform float parallax_enabled;
 
 uniform vec4 _Time;
+
+// Steep parallax occlusion mapping
+// Traces through the height map to find the correct UV offset
+const float parallax_depth = 0.08;
+const int parallax_steps = 16;
+
+vec2 steep_parallax(vec2 uv, vec3 view_dir_ts) {
+    float layer_depth = 1.0 / float(parallax_steps);
+    float current_depth = 0.0;
+    vec2 delta_uv = view_dir_ts.xy * parallax_depth / float(parallax_steps);
+    // Flip direction: we trace INTO the surface
+    delta_uv = -delta_uv / max(abs(view_dir_ts.z), 0.001);
+
+    vec2 current_uv = uv;
+    float height = 1.0 - texture2D(normal_map, current_uv).a;
+
+    // March through layers until we hit the surface
+    for (int i = 0; i < 16; i++) {
+        if (current_depth >= height) break;
+        current_uv += delta_uv;
+        height = 1.0 - texture2D(normal_map, current_uv).a;
+        current_depth += layer_depth;
+    }
+
+    // Interpolate between last two layers for smoother result
+    vec2 prev_uv = current_uv - delta_uv;
+    float after = height - current_depth;
+    float before = (1.0 - texture2D(normal_map, prev_uv).a) - (current_depth - layer_depth);
+    float weight = after / (after - before + 0.0001);
+    return mix(current_uv, prev_uv, weight);
+}
 
 vec3 compute_light(vec3 light_pos, vec3 light_color, float light_radius, vec3 N, vec3 world_pos) {
     vec3 L = light_pos - world_pos;
@@ -63,20 +95,42 @@ vec3 compute_light(vec3 light_pos, vec3 light_color, float light_radius, vec3 N,
     atten = atten * atten;
     float NdotL = max(dot(N, L), 0.0);
 
-    // Simple specular
+    // Specular highlight (Blinn-Phong)
     vec3 V = normalize(camera_pos - world_pos);
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 32.0) * 0.3;
+    float spec = pow(max(dot(N, H), 0.0), 48.0) * 0.4;
 
     return light_color * (NdotL + spec) * atten;
 }
 
 void main() {
-    vec4 diffuse = texture2D(Texture, v_uv);
+    vec3 V = normalize(camera_pos - v_world_pos);
 
-    // Sample normal map and transform from tangent space
-    vec3 nm = texture2D(normal_map, v_uv).rgb * 2.0 - 1.0;
-    vec3 N = normalize(v_normal + nm * 0.4);
+    // Construct tangent-space view direction from surface normal
+    // For axis-aligned maze walls, tangent space is derived from the face normal
+    vec3 N_face = normalize(v_normal);
+    // Build tangent frame: pick a tangent perpendicular to the normal
+    vec3 tangent = abs(N_face.y) > 0.9
+        ? normalize(cross(N_face, vec3(1.0, 0.0, 0.0)))
+        : normalize(cross(N_face, vec3(0.0, 1.0, 0.0)));
+    vec3 bitangent = cross(N_face, tangent);
+
+    // View direction in tangent space
+    vec3 view_ts = vec3(dot(V, tangent), dot(V, bitangent), dot(V, N_face));
+
+    // Apply parallax mapping (steep POM when enabled, simple normal map otherwise)
+    vec2 uv;
+    if (parallax_enabled > 0.5) {
+        uv = steep_parallax(v_uv, view_ts);
+    } else {
+        uv = v_uv;
+    }
+
+    vec4 diffuse = texture2D(Texture, uv);
+
+    // Sample normal map at (possibly parallax-offset) UV
+    vec3 nm = texture2D(normal_map, uv).rgb * 2.0 - 1.0;
+    vec3 N = normalize(N_face + tangent * nm.x * 0.6 + bitangent * nm.y * 0.6);
 
     vec3 lighting = ambient_color;
 
@@ -112,6 +166,7 @@ fn light_uniforms() -> Vec<(String, UniformType)> {
     uniforms.push(("fog_color".to_string(), UniformType::Float3));
     uniforms.push(("fog_density".to_string(), UniformType::Float1));
     uniforms.push(("camera_pos".to_string(), UniformType::Float3));
+    uniforms.push(("parallax_enabled".to_string(), UniformType::Float1));
     uniforms
 }
 

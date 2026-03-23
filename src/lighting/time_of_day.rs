@@ -44,8 +44,8 @@ impl TimeOfDay {
         // Sinusoidal curve: brightest at noon (cycle=0.33), darkest at midnight (cycle=0.75)
         let t = self.cycle * std::f32::consts::TAU;
         let base = (t - std::f32::consts::FRAC_PI_2).sin() * 0.5 + 0.5;
-        // Indoor maze: keep a minimum ambient
-        0.05 + base * 0.15
+        // Indoor maze: keep a decent minimum ambient so corridors are visible
+        0.12 + base * 0.18
     }
 
     /// Ambient color (warm for dawn/dusk, cool for night, neutral for day)

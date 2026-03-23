@@ -35,11 +35,28 @@ impl LightingState {
 
                 let neighbor_count = maze.passage_neighbor_count(x, y);
 
-                // Place at intersections (3+ neighbors) and some dead ends
-                let place = neighbor_count >= 3 || (neighbor_count == 1 && lights.len() % 3 == 0);
+                // Place at intersections, dead ends, and every ~6th corridor cell
+                // Only place at odd grid coords (logical passage cells, not carved walls)
+                let is_logical = x % 2 == 1 && y % 2 == 1;
+                let place = is_logical
+                    && (neighbor_count >= 3
+                        || neighbor_count == 1
+                        || (x + y * 7) % 6 == 0);
                 if place {
+                    // Position light near wall (offset toward a wall neighbor for wall-mount effect)
+                    let wall_offset = if !maze.is_passage(x + 1, y) {
+                        vec3(0.7, 0.0, 0.0)
+                    } else if !maze.is_passage(x, y + 1) {
+                        vec3(0.0, 0.0, 0.7)
+                    } else if x >= 1 && !maze.is_passage(x - 1, y) {
+                        vec3(-0.7, 0.0, 0.0)
+                    } else if y >= 1 && !maze.is_passage(x, y - 1) {
+                        vec3(0.0, 0.0, -0.7)
+                    } else {
+                        Vec3::ZERO
+                    };
                     lights.push(PointLight {
-                        position: vec3(x as f32 * CELL_SIZE, 1.6, y as f32 * CELL_SIZE),
+                        position: vec3(x as f32 * CELL_SIZE, 1.6, y as f32 * CELL_SIZE) + wall_offset,
                         color: light_color,
                         intensity: 1.0,
                         radius: light_radius,
@@ -97,7 +114,7 @@ impl LightingState {
     }
 
     /// Upload light data to a material as uniforms.
-    pub fn upload_to_material(&self, mat: &Material, ambient: Vec3, fog_color: Vec3, fog_density: f32, camera_pos: Vec3) {
+    pub fn upload_to_material(&self, mat: &Material, ambient: Vec3, fog_color: Vec3, fog_density: f32, camera_pos: Vec3, parallax_enabled: bool) {
         // Pack light positions as 8 individual vec3 uniforms
         for (i, light) in self.active_lights.iter().enumerate() {
             mat.set_uniform(&format!("light_pos_{}", i), light.position);
@@ -112,5 +129,6 @@ impl LightingState {
         mat.set_uniform("fog_color", fog_color);
         mat.set_uniform("fog_density", fog_density);
         mat.set_uniform("camera_pos", camera_pos);
+        mat.set_uniform("parallax_enabled", if parallax_enabled { 1.0f32 } else { 0.0f32 });
     }
 }

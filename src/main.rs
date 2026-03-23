@@ -64,15 +64,27 @@ fn apply_theme(
 
     let lighting = LightingState::from_maze(maze, td.light_color, td.light_radius);
 
-    let billboards = td.place_billboards(maze, 5);
+    let mut billboards = td.place_billboards(maze, 5);
+
+    // Add torch flame billboards at every light position
+    let torch_tex = Texture2D::from_image(&crate::procgen::sprites::generate_torch_sprite());
+    torch_tex.set_filter(FilterMode::Nearest);
+    for light in &lighting.all_lights {
+        billboards.push(BillboardSprite {
+            position: light.position - vec3(0.0, 0.15, 0.0),
+            size: vec2(0.3, 0.5),
+            texture: torch_tex.clone(),
+            tint: WHITE,
+        });
+    }
 
     // Create particle emitters from theme config
     let mut emitters = Vec::new();
     for (i, light) in lighting.all_lights.iter().enumerate() {
-        if i % 3 == 0 {
-            emitters.push(ParticleEmitter::new(light.position, td.torch_particles.clone()));
-        }
-        if i % 6 == 0 {
+        // Torch sparks at every light
+        emitters.push(ParticleEmitter::new(light.position, td.torch_particles.clone()));
+        // Ambient dust particles less frequently
+        if i % 4 == 0 {
             emitters.push(ParticleEmitter::new(
                 light.position - vec3(0.0, 1.0, 0.0),
                 td.ambient_particles.clone(),
@@ -135,6 +147,7 @@ async fn main() {
 
     let mut manual_mode = false;
     let mut jump_scare_cooldown = 0.0f32;
+    let mut parallax_enabled = true;
     let mut jump_scare_flash = 0.0f32;
     let mut fullscreen = false;
 
@@ -236,6 +249,9 @@ async fn main() {
         if is_key_pressed(KeyCode::Key4) {
             postfx.crt_enabled = !postfx.crt_enabled;
         }
+        if is_key_pressed(KeyCode::Key5) {
+            parallax_enabled = !parallax_enabled;
+        }
 
         // --- Update ---
         if manual_mode {
@@ -318,17 +334,17 @@ async fn main() {
 
             if !chunk.wall_mesh.vertices.is_empty() {
                 gl_use_material(&wall_material);
-                lighting.upload_to_material(&wall_material, base_ambient, fog_col, fog_dens, cam_pos);
+                lighting.upload_to_material(&wall_material, base_ambient, fog_col, fog_dens, cam_pos, parallax_enabled);
                 draw_mesh(&chunk.wall_mesh);
             }
             if !chunk.floor_mesh.vertices.is_empty() {
                 gl_use_material(&floor_material);
-                lighting.upload_to_material(&floor_material, base_ambient, fog_col, fog_dens, cam_pos);
+                lighting.upload_to_material(&floor_material, base_ambient, fog_col, fog_dens, cam_pos, false);
                 draw_mesh(&chunk.floor_mesh);
             }
             if !chunk.ceiling_mesh.vertices.is_empty() {
                 gl_use_material(&ceiling_material);
-                lighting.upload_to_material(&ceiling_material, base_ambient, fog_col, fog_dens, cam_pos);
+                lighting.upload_to_material(&ceiling_material, base_ambient, fog_col, fog_dens, cam_pos, false);
                 draw_mesh(&chunk.ceiling_mesh);
             }
         }
@@ -359,7 +375,7 @@ async fn main() {
         let fps = get_fps();
         draw_text(
             &format!(
-                "FPS: {} | {} | {:?} | T:theme 1-4:fx F:fullscreen | Tab:manual | Esc:quit",
+                "FPS: {} | {} | {:?} | T:theme 1-5:fx F:full | Tab:manual | Esc:quit",
                 fps,
                 td.name,
                 time_of_day.phase()
