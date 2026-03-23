@@ -74,7 +74,7 @@ fn apply_theme(
         // Place bracket base slightly below the light point
         // Light is at Y=1.6, torch billboard bottom at Y=1.15 (bracket), flame extends to ~1.75
         billboards.push(BillboardSprite {
-            position: vec3(light.position.x, 1.15, light.position.z),
+            position: vec3(light.position.x, 0.7, light.position.z),
             size: vec2(0.25, 0.6),
             texture: torch_tex.clone(),
             tint: WHITE,
@@ -85,7 +85,7 @@ fn apply_theme(
     let mut emitters = Vec::new();
     for (i, light) in lighting.all_lights.iter().enumerate() {
         // Torch sparks emit from above the flame tip (top of torch)
-        let spark_pos = vec3(light.position.x, 1.8, light.position.z);
+        let spark_pos = vec3(light.position.x, 1.35, light.position.z);
         emitters.push(ParticleEmitter::new(spark_pos, td.torch_particles.clone()));
         // Ambient dust particles float around mid-corridor height
         if i % 5 == 0 {
