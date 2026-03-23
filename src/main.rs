@@ -351,13 +351,21 @@ async fn main() {
             }
         }
 
+        // Draw particles and billboards using the wall material (which has
+        // working depth test). The wall material's lighting shader will apply
+        // vertex color * texture * lighting, giving particles their color
+        // through vertex color tinting.
+        gl_use_material(&wall_material);
+        lighting.upload_to_material(&wall_material, base_ambient, fog_col, fog_dens, cam_pos, false);
+        let particle_meshes = particle_system.build_meshes(cam_pos);
+        for mesh in &particle_meshes {
+            draw_mesh(mesh);
+        }
+
         gl_use_default_material();
 
         // Draw billboards
         billboard_renderer.draw(&mut billboard_sprites, cam_pos, cam_right, fog_col, fog_dens);
-
-        // Draw particles
-        particle_system.draw(cam_pos);
 
         // --- Post-processing ---
         postfx.finish();

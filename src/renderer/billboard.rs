@@ -1,6 +1,7 @@
 use macroquad::prelude::*;
 use macroquad::miniquad::{Comparison, PipelineParams};
 
+
 const BILLBOARD_VERTEX: &str = r#"#version 100
 attribute vec3 position;
 attribute vec2 texcoord;

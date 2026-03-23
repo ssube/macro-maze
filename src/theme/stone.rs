@@ -45,7 +45,7 @@ pub fn create() -> ThemeData {
             spawn_rate: 5.0,
             life_range: (0.5, 1.5),
             speed_range: (0.2, 0.8),
-            size_range: (0.02, 0.06),
+            size_range: (0.03, 0.08),
             direction: Vec3::Y,
             spread: 0.3,
             gravity: vec3(0.0, 0.3, 0.0),

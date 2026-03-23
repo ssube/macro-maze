@@ -1,6 +1,7 @@
 use macroquad::prelude::*;
 use macroquad::miniquad::{BlendFactor, BlendState, BlendValue, Comparison, Equation, PipelineParams};
 
+
 const PARTICLE_VERTEX: &str = r#"#version 100
 attribute vec3 position;
 attribute vec2 texcoord;
@@ -133,9 +134,9 @@ impl ParticleEmitter {
         let dz = self.rand_range(-spread, spread);
         let dir = (self.config.direction + vec3(dx, dy, dz)).normalize_or_zero();
 
-        let ox = self.rand_range(-0.1, 0.1);
-        let oy = self.rand_range(-0.05, 0.05);
-        let oz = self.rand_range(-0.1, 0.1);
+        let ox = self.rand_range(-0.05, 0.05);
+        let oy = self.rand_range(-0.02, 0.02);
+        let oz = self.rand_range(-0.05, 0.05);
 
         self.particles.push(Particle {
             position: self.position + vec3(ox, oy, oz),
@@ -195,14 +196,15 @@ impl ParticleSystem {
         }
     }
 
-    pub fn draw(&self, camera_pos: Vec3) {
-        gl_use_material(&self.material);
+    /// Build particle meshes for the current frame. Call this, then draw them
+    /// while a material with working depth test is active (e.g. the scene material).
+    pub fn build_meshes(&self, camera_pos: Vec3) -> Vec<Mesh> {
+        let mut meshes = Vec::new();
 
         for emitter in &self.emitters {
             for particle in &emitter.particles {
                 let t = 1.0 - (particle.life / particle.max_life);
 
-                // Interpolate color
                 let r = particle.color_start.r * (1.0 - t) + particle.color_end.r * t;
                 let g = particle.color_start.g * (1.0 - t) + particle.color_end.g * t;
                 let b = particle.color_start.b * (1.0 - t) + particle.color_end.b * t;
@@ -216,7 +218,6 @@ impl ParticleSystem {
                 ];
                 let size = particle.size;
 
-                // Camera-facing quad
                 let to_camera = (camera_pos - particle.position).normalize_or_zero();
                 let right = to_camera.cross(Vec3::Y).normalize_or_zero() * size;
                 let up = Vec3::Y * size;
@@ -228,7 +229,7 @@ impl ParticleSystem {
                 let tl = pos - right + up;
                 let n = vec4(0.0, 0.0, 1.0, 0.0);
 
-                let mesh = Mesh {
+                meshes.push(Mesh {
                     vertices: vec![
                         Vertex { position: bl, uv: vec2(0.0, 1.0), color: c, normal: n },
                         Vertex { position: br, uv: vec2(1.0, 1.0), color: c, normal: n },
@@ -237,11 +238,10 @@ impl ParticleSystem {
                     ],
                     indices: vec![0, 1, 2, 0, 2, 3],
                     texture: Some(self.particle_texture.clone()),
-                };
-                draw_mesh(&mesh);
+                });
             }
         }
 
-        gl_use_default_material();
+        meshes
     }
 }
