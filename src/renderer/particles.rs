@@ -198,15 +198,6 @@ impl ParticleSystem {
     pub fn draw(&self, camera_pos: Vec3) {
         gl_use_material(&self.material);
 
-        let camera_right = {
-            let forward = Vec3::Y; // Will be recomputed per-particle
-            let _ = forward;
-            // For billboarded particles, we need camera right and up
-            // These are passed from the main camera
-            Vec3::X // Placeholder, we compute below
-        };
-        let _ = camera_right;
-
         for emitter in &self.emitters {
             for particle in &emitter.particles {
                 let t = 1.0 - (particle.life / particle.max_life);
@@ -217,7 +208,12 @@ impl ParticleSystem {
                 let b = particle.color_start.b * (1.0 - t) + particle.color_end.b * t;
                 let a = particle.color_start.a * (1.0 - t) + particle.color_end.a * t;
 
-                let color = Color::new(r, g, b, a);
+                let c = [
+                    (r * 255.0) as u8,
+                    (g * 255.0) as u8,
+                    (b * 255.0) as u8,
+                    (a * 255.0) as u8,
+                ];
                 let size = particle.size;
 
                 // Camera-facing quad
@@ -225,13 +221,24 @@ impl ParticleSystem {
                 let right = to_camera.cross(Vec3::Y).normalize_or_zero() * size;
                 let up = Vec3::Y * size;
 
-                draw_affine_parallelogram(
-                    particle.position - right - up,
-                    right * 2.0,
-                    up * 2.0,
-                    Some(&self.particle_texture),
-                    color,
-                );
+                let pos = particle.position;
+                let bl = pos - right - up;
+                let br = pos + right - up;
+                let tr = pos + right + up;
+                let tl = pos - right + up;
+                let n = vec4(0.0, 0.0, 1.0, 0.0);
+
+                let mesh = Mesh {
+                    vertices: vec![
+                        Vertex { position: bl, uv: vec2(0.0, 1.0), color: c, normal: n },
+                        Vertex { position: br, uv: vec2(1.0, 1.0), color: c, normal: n },
+                        Vertex { position: tr, uv: vec2(1.0, 0.0), color: c, normal: n },
+                        Vertex { position: tl, uv: vec2(0.0, 0.0), color: c, normal: n },
+                    ],
+                    indices: vec![0, 1, 2, 0, 2, 3],
+                    texture: Some(self.particle_texture.clone()),
+                };
+                draw_mesh(&mesh);
             }
         }
 

@@ -75,7 +75,7 @@ impl BillboardRenderer {
                 ],
                 pipeline_params: PipelineParams {
                     depth_test: Comparison::LessOrEqual,
-                    depth_write: false, // billboards don't write depth (alpha blended)
+                    depth_write: true,
                     ..Default::default()
                 },
                 ..Default::default()
@@ -119,15 +119,29 @@ impl BillboardRenderer {
             let up = camera_up * half_h;
 
             let base = sprite.position;
+            let bl = base - right;
+            let br = base + right;
+            let tr = base + right + up * 2.0;
+            let tl = base - right + up * 2.0;
 
-            // Bottom-center anchored billboard
-            draw_affine_parallelogram(
-                base - right,         // bottom-left
-                right * 2.0,          // edge 1: across
-                up * 2.0,             // edge 2: up
-                Some(&sprite.texture),
-                sprite.tint,
-            );
+            let c = [
+                (sprite.tint.r * 255.0) as u8,
+                (sprite.tint.g * 255.0) as u8,
+                (sprite.tint.b * 255.0) as u8,
+                (sprite.tint.a * 255.0) as u8,
+            ];
+
+            let mesh = Mesh {
+                vertices: vec![
+                    Vertex { position: bl, uv: vec2(0.0, 1.0), color: c, normal: vec4(0.0, 0.0, 1.0, 0.0) },
+                    Vertex { position: br, uv: vec2(1.0, 1.0), color: c, normal: vec4(0.0, 0.0, 1.0, 0.0) },
+                    Vertex { position: tr, uv: vec2(1.0, 0.0), color: c, normal: vec4(0.0, 0.0, 1.0, 0.0) },
+                    Vertex { position: tl, uv: vec2(0.0, 0.0), color: c, normal: vec4(0.0, 0.0, 1.0, 0.0) },
+                ],
+                indices: vec![0, 1, 2, 0, 2, 3],
+                texture: Some(sprite.texture.clone()),
+            };
+            draw_mesh(&mesh);
         }
 
         gl_use_default_material();
