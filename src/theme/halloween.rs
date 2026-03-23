@@ -100,10 +100,11 @@ pub fn create() -> ThemeData {
         ambient_boost: vec3(0.06, 0.03, 0.08),
         fog_color_override: Some(vec3(0.04, 0.03, 0.06)),
         fog_density_mult: 1.0,
-        bloom_intensity: 0.7,
-        bloom_threshold: 0.3,
+        bloom_intensity: 0.9,
+        bloom_threshold: 0.2,
         chromatic_amount: 0.4,
         vignette_strength: 2.5,
+        torch_tint: Color::from_rgba(80, 255, 80, 255), // Eerie green flame
         billboard_texture: jackolantern_tex,
         billboard_size: vec2(0.8, 0.8),
         billboard_tint: WHITE,

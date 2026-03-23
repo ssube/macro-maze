@@ -118,10 +118,11 @@ pub fn create() -> ThemeData {
         ambient_boost: vec3(0.05, 0.04, 0.02),
         fog_color_override: Some(vec3(0.06, 0.07, 0.12)),
         fog_density_mult: 0.7,
-        bloom_intensity: 0.8,
-        bloom_threshold: 0.3,
+        bloom_intensity: 1.0,
+        bloom_threshold: 0.2,
         chromatic_amount: 0.15,
         vignette_strength: 1.2,
+        torch_tint: Color::from_rgba(255, 220, 120, 255), // Warm golden flame
         billboard_texture: present_tex,
         billboard_size: vec2(0.6, 0.6),
         billboard_tint: WHITE,

@@ -35,6 +35,9 @@ pub struct ThemeData {
     pub chromatic_amount: f32,
     pub vignette_strength: f32,
 
+    // Torch flame color tint
+    pub torch_tint: Color,
+
     // Billboard sprites for this theme
     pub billboard_texture: Texture2D,
     pub billboard_size: Vec2,

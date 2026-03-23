@@ -77,7 +77,7 @@ fn apply_theme(
             position: vec3(light.position.x, 0.7, light.position.z),
             size: vec2(0.25, 0.6),
             texture: torch_tex.clone(),
-            tint: WHITE,
+            tint: td.torch_tint,
         });
     }
 

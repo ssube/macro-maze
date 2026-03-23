@@ -31,10 +31,11 @@ pub fn create() -> ThemeData {
         ambient_boost: vec3(0.0, 0.0, 0.0),
         fog_color_override: None,
         fog_density_mult: 1.0,
-        bloom_intensity: 0.5,
-        bloom_threshold: 0.4,
+        bloom_intensity: 0.8,
+        bloom_threshold: 0.25,
         chromatic_amount: 0.3,
         vignette_strength: 1.8,
+        torch_tint: Color::from_rgba(255, 180, 80, 255), // Warm orange flame
         billboard_texture: skeleton_tex.clone(),
         billboard_size: vec2(1.0, 1.5),
         billboard_tint: WHITE,
