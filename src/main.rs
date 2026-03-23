@@ -66,13 +66,16 @@ fn apply_theme(
 
     let mut billboards = td.place_billboards(maze, 5);
 
-    // Add torch flame billboards at every light position
+    // Add torch flame billboards at light positions
+    // Billboard is bottom-anchored, so position is the base of the bracket
     let torch_tex = Texture2D::from_image(&crate::procgen::sprites::generate_torch_sprite());
     torch_tex.set_filter(FilterMode::Nearest);
     for light in &lighting.all_lights {
+        // Place bracket base slightly below the light point
+        // Light is at Y=1.6, torch billboard bottom at Y=1.15 (bracket), flame extends to ~1.75
         billboards.push(BillboardSprite {
-            position: light.position - vec3(0.0, 0.15, 0.0),
-            size: vec2(0.3, 0.5),
+            position: vec3(light.position.x, 1.15, light.position.z),
+            size: vec2(0.25, 0.6),
             texture: torch_tex.clone(),
             tint: WHITE,
         });
@@ -81,14 +84,13 @@ fn apply_theme(
     // Create particle emitters from theme config
     let mut emitters = Vec::new();
     for (i, light) in lighting.all_lights.iter().enumerate() {
-        // Torch sparks at every light
-        emitters.push(ParticleEmitter::new(light.position, td.torch_particles.clone()));
-        // Ambient dust particles less frequently
-        if i % 4 == 0 {
-            emitters.push(ParticleEmitter::new(
-                light.position - vec3(0.0, 1.0, 0.0),
-                td.ambient_particles.clone(),
-            ));
+        // Torch sparks emit from above the flame tip (top of torch)
+        let spark_pos = vec3(light.position.x, 1.8, light.position.z);
+        emitters.push(ParticleEmitter::new(spark_pos, td.torch_particles.clone()));
+        // Ambient dust particles float around mid-corridor height
+        if i % 5 == 0 {
+            let dust_pos = vec3(light.position.x, 0.8, light.position.z);
+            emitters.push(ParticleEmitter::new(dust_pos, td.ambient_particles.clone()));
         }
     }
 

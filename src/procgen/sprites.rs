@@ -30,22 +30,45 @@ pub fn generate_torch_sprite() -> Image {
     let h: u16 = 64;
     let mut image = Image::gen_image_color(w, h, Color::from_rgba(0, 0, 0, 0));
 
+    // Image layout top-to-bottom: narrow flame tip → wide flame base → bracket
+    // UV y=0 maps to billboard top, y=1 maps to billboard bottom
+    // So top of image = top of billboard = flame tip (narrow)
+    //    bottom of image = bottom of billboard = bracket (wall mount)
+
+    let bracket_start = 48; // bottom 16 pixels are the bracket
+
     for y in 0..h {
         for x in 0..w {
             let nx = (x as f32 / w as f32) * 2.0 - 1.0;
-            let ny = y as f32 / h as f32;
 
-            // Flame shape: wider at bottom, narrow at top
-            let width = (1.0 - ny) * 0.8 + 0.1;
-            let in_flame = nx.abs() < width;
+            if (y as u32) >= bracket_start {
+                // Torch bracket / sconce
+                let by = (y as u32 - bracket_start) as f32 / (h as u32 - bracket_start) as f32;
+                let bracket_width = 0.25 + by * 0.15;
+                if nx.abs() < bracket_width {
+                    let v = (80.0 - by * 30.0) as u8;
+                    image.set_pixel(x as u32, y as u32, Color::from_rgba(v, (v as f32 * 0.7) as u8, (v as f32 * 0.4) as u8, 255));
+                }
+            } else {
+                // Flame region: ny goes 0 (top = narrow tip) to 1 (bottom = wide base)
+                let ny = y as f32 / bracket_start as f32;
 
-            if in_flame {
-                let intensity = (1.0 - ny) * (1.0 - nx.abs() / width);
-                let r = (255.0 * intensity.min(1.0)) as u8;
-                let g = (200.0 * intensity * intensity) as u8;
-                let b = (50.0 * intensity * intensity * intensity) as u8;
-                let a = (255.0 * intensity.clamp(0.0, 1.0)) as u8;
-                image.set_pixel(x as u32, y as u32, Color::from_rgba(r, g, b, a));
+                // Wide at base (ny=1), narrow at tip (ny=0)
+                let width = ny * 0.7 + 0.05;
+                let in_flame = nx.abs() < width;
+
+                if in_flame {
+                    let center_dist = nx.abs() / width;
+                    let intensity = ny * (1.0 - center_dist * center_dist);
+
+                    // Hot white-yellow core, orange-red edges
+                    let core = (1.0 - center_dist).max(0.0);
+                    let r = (255.0 * intensity.min(1.0)) as u8;
+                    let g = ((150.0 + 105.0 * core) * intensity) as u8;
+                    let b = ((30.0 + 120.0 * core * core) * intensity) as u8;
+                    let a = (255.0 * (intensity * 1.5).clamp(0.0, 1.0)) as u8;
+                    image.set_pixel(x as u32, y as u32, Color::from_rgba(r, g, b, a));
+                }
             }
         }
     }
