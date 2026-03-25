@@ -257,28 +257,57 @@ async fn main() {
 
         // --- Update ---
         if manual_mode {
-            let mouse_delta = mouse_delta_position();
-            camera.yaw += mouse_delta.x * 2.0;
-            camera.pitch -= mouse_delta.y * 2.0;
+            // Mouse look (negate X so moving mouse right turns camera right)
+            let (mouse_dx, mouse_dy) = mouse_delta_position().into();
+            camera.yaw -= mouse_dx * 3.0;
+            camera.pitch -= mouse_dy * 3.0;
             camera.pitch = camera.pitch.clamp(-1.2, 1.2);
 
-            let speed = 5.0 * dt;
-            let forward = camera.forward() * speed;
-            let right = camera.right() * speed;
+            let speed = 6.0 * dt;
+            let forward = camera.forward();
+            let right = camera.right();
+            let move_fwd = vec3(forward.x, 0.0, forward.z).normalize_or_zero() * speed;
+            let move_right = vec3(right.x, 0.0, right.z).normalize_or_zero() * speed;
 
-            if is_key_down(KeyCode::W) {
-                camera.position += vec3(forward.x, 0.0, forward.z);
+            let mut new_pos = camera.position;
+            if is_key_down(KeyCode::W) || is_key_down(KeyCode::Up) {
+                new_pos += move_fwd;
             }
-            if is_key_down(KeyCode::S) {
-                camera.position -= vec3(forward.x, 0.0, forward.z);
+            if is_key_down(KeyCode::S) || is_key_down(KeyCode::Down) {
+                new_pos -= move_fwd;
             }
-            if is_key_down(KeyCode::A) {
-                camera.position -= right;
+            if is_key_down(KeyCode::A) || is_key_down(KeyCode::Left) {
+                new_pos -= move_right;
             }
-            if is_key_down(KeyCode::D) {
-                camera.position += right;
+            if is_key_down(KeyCode::D) || is_key_down(KeyCode::Right) {
+                new_pos += move_right;
+            }
+
+            // Wall collision: only move if the target cell is a passage
+            // Check with a small margin so the camera doesn't clip into walls
+            let margin = 0.3;
+            let check_points = [
+                vec3(new_pos.x + margin, 0.0, new_pos.z),
+                vec3(new_pos.x - margin, 0.0, new_pos.z),
+                vec3(new_pos.x, 0.0, new_pos.z + margin),
+                vec3(new_pos.x, 0.0, new_pos.z - margin),
+            ];
+            let mut blocked = false;
+            for p in &check_points {
+                let gx = (p.x / CELL_SIZE).round() as usize;
+                let gz = (p.z / CELL_SIZE).round() as usize;
+                if !maze.is_passage(gx, gz) {
+                    blocked = true;
+                    break;
+                }
+            }
+            if !blocked {
+                camera.position = new_pos;
             }
             camera.position.y = renderer::camera::EYE_HEIGHT;
+
+            // Sync target to current position so update() smoothing doesn't fight us
+            camera.set_target(camera.position, camera.yaw);
         } else {
             navigator.update(dt, &maze);
             camera.set_target(navigator.world_position(), navigator.yaw);
